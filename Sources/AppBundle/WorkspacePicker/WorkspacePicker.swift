@@ -23,12 +23,17 @@ enum WorkspacePicker {
 
     static func configurationChanged() {
         dismiss()
+        PickerPanel.reset()
         catalog.invalidate()
         assignments = AppAssignments(config.onWindowDetected)
         let bindings = config.modes.values.flatMap { $0.bindings.values }
         guard bindings.contains(where: { $0.commands.flatten().contains { ($0 as? WorkspaceCommand)?.args.picker == true } }) else { return }
         LaunchPanel.warm()
-        Task.startUnstructured { await catalog.load(assignments) }
+        Task.startUnstructured {
+            await catalog.load(assignments)
+            guard current == nil, !catalog.all.isEmpty, let screen = NSScreen.main else { return }
+            _ = PickerPanel.prepared(apps: catalog.all, searchable: true, screen: screen)
+        }
     }
 
     static func request(workspace: String, repeated: Bool) {
@@ -83,8 +88,9 @@ enum WorkspacePicker {
             case .search: apps = catalog.all
             case .assigned(let ids): apps = ids.compactMap { catalog.assigned[$0] }
         }
-        request.panel = PickerPanel(
-            workspace: request.workspace, apps: apps, searchable: choices == .search, screen: screen,
+        request.panel = PickerPanel.prepared(apps: apps, searchable: choices == .search, screen: screen)
+        request.panel?.show(
+            workspace: request.workspace,
             onSelect: { [weak request] app in
                 guard let request, current === request else { return }
                 current = nil
@@ -98,7 +104,6 @@ enum WorkspacePicker {
                 if current === request { current = nil }
             },
         )
-        request.panel?.show()
     }
 
     static func screen(for workspace: Workspace) -> NSScreen? {
