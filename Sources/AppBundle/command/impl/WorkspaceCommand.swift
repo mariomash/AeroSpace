@@ -8,6 +8,7 @@ struct WorkspaceCommand: Command {
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode { // todo refactor
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
+        if !args.picker { WorkspacePicker.dismiss() }
         let focusedWs = target.workspace
         let workspaceName: String
         switch args.target.val {
@@ -27,7 +28,13 @@ struct WorkspaceCommand: Command {
                     return WorkspaceBackAndForthCommand(args: WorkspaceBackAndForthCmdArgs(rawArgs: [])).run(env, io)
                 }
         }
-        if focusedWs.name == workspaceName {
+        let repeated = focusedWs.name == workspaceName
+        if args.picker {
+            guard repeated || Workspace.get(byName: workspaceName).focusWorkspace() else { return .fail }
+            WorkspacePicker.request(workspace: workspaceName, repeated: repeated)
+            return .succ
+        }
+        if repeated {
             return switch args.failIfNoop {
                 case true: .fail
                 case false:

@@ -4,6 +4,30 @@
 
 AeroSpace is an i3-like tiling window manager for macOS
 
+## Workspace picker fork
+
+This branch adds `workspace --picker <name>` to AeroSpace v0.22.2-Beta.
+Build the app and CLI from this branch using the [development guide](dev-docs/development.md).
+The Homebrew command below installs upstream AeroSpace without this option.
+
+```toml
+[mode.main.binding]
+alt-b = 'workspace --picker browser'
+
+[[on-window-detected]]
+if.app-id = 'com.example.Browser' # Replace with the bundle ID from `aerospace list-apps`.
+run = 'move-node-to-workspace browser'
+```
+
+An empty workspace offers assigned apps. Switching to an occupied workspace stays silent.
+Press the same shortcut again to see apps missing from that workspace.
+Selecting an assigned app brings one existing window here or starts the app.
+With no installed assignments, search installed apps. Use ↑/↓ and Return, or click. Escape dismisses.
+See [workspace options](docs/aerospace-workspace.adoc) for details.
+
+The picker runs inside AeroSpace. Remove any external picker startup command when migrating.
+Keep a copy of the old configuration and run only one window manager at a time.
+
 Videos:
 - [YouTube 91 sec Demo](https://www.youtube.com/watch?v=UOl7ErqWbrk)
 - [YouTube Guide by Josean Martinez](https://www.youtube.com/watch?v=-FoWClVHG5g)

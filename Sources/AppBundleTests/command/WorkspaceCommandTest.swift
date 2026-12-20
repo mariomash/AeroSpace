@@ -24,6 +24,29 @@ struct WorkspaceCommandTest {
         testParseSingleCommandSucc("workspace --no-stdin next", WorkspaceCmdArgs(target: .relative(.next)).with(\.commonState.explicitStdinFlag, false))
     }
 
+    @Test func testParsePicker() {
+        let args = WorkspaceCmdArgs(target: .direct(.parse("web").getOrDie())).with(\.picker, true)
+        testParseSingleCommandSucc("workspace --picker web", args)
+        testParseSingleCommandSucc("workspace web --picker", args)
+        testParseSingleCommandSucc("workspace --picker -- web", args)
+        assertEquals(parseCommand("workspace --picker next").errorOrNil, "--picker is incompatible with (next|prev)")
+        assertEquals(parseCommand("workspace --picker prev").errorOrNil, "--picker is incompatible with (next|prev)")
+        assertEquals(parseCommand("workspace --picker --auto-back-and-forth web").errorOrNil, "--picker is incompatible with --auto-back-and-forth")
+        assertEquals(parseCommand("workspace --picker --fail-if-noop web").errorOrNil, "--picker is incompatible with --fail-if-noop")
+    }
+
+    @Test func testPickerSwitchAndRepeat() async {
+        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        defer { WorkspacePicker.dismiss() }
+        for _ in 0 ..< 2 {
+            let result = await parseCommand("workspace --picker b").cmdOrDie.run(.defaultEnv, .emptyStdin)
+            assertEquals(result.exitCode.rawValue, 0)
+            assertEquals(result.stdout, [])
+            assertEquals(result.stderr, [])
+            assertEquals(globalFocus.workspace.name, "b")
+        }
+    }
+
     @Test func testParseDoubleDash() {
         testParseSingleCommandSucc("workspace -- foo", WorkspaceCmdArgs(target: .direct(.parse("foo").getOrDie())))
         assertEquals(parseCommand("workspace -- next").errorOrNil, "ERROR: 'next' is a reserved workspace name")

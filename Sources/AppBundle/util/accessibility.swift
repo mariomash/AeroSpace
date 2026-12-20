@@ -66,9 +66,11 @@ private func axTrustedCheckOptions(prompt: Bool) -> CFDictionary {
 }
 
 private func resetAccessibility() async {
+    // A locally signed build may have a separate bundle ID. Leave other installations' grants intact.
+    let bundleId = Bundle.main.bundleIdentifier ?? aeroSpaceAppId
     await withCheckedContinuation { cont in
         let th = Thread {
-            let proc = try? Process.run(URL(filePath: "/usr/bin/tccutil"), arguments: ["reset", "Accessibility", aeroSpaceAppId])
+            let proc = try? Process.run(URL(filePath: "/usr/bin/tccutil"), arguments: ["reset", "Accessibility", bundleId])
             proc?.waitUntilExit()
             cont.resume()
         }

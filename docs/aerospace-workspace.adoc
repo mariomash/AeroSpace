@@ -9,7 +9,7 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace workspace [-h|--help] [--auto-back-and-forth] [--fail-if-noop] [--] <workspace-name>
+aerospace workspace [-h|--help] [--auto-back-and-forth|--fail-if-noop|--picker] [--] <workspace-name>
 aerospace workspace [-h|--help] [--wrap-around] [--stdin|--no-stdin] (next|prev)
 
 // end::synopsis[]
@@ -37,11 +37,23 @@ include::util/conditional-options-header.adoc[]
 
 --auto-back-and-forth::
 Automatic `back-and-forth` when switching to already focused workspace.
-Incompatible with `--fail-if-noop`
+Incompatible with `--fail-if-noop` and `--picker`
 
 --fail-if-noop::
 Exit with non-zero exit code if switch to the already focused workspace.
-Incompatible with `--auto-back-and-forth`
+Incompatible with `--auto-back-and-forth` and `--picker`
+
+--picker::
+Focus a named workspace. If empty, offer its assigned apps. Switching to an occupied workspace stays silent.
+Run the command again on the focused workspace to see assigned apps without a window there.
+If all assigned apps are present, nothing opens. With no installed assignments, the picker searches installed apps.
++
+Assignments come from unconditional `on-window-detected` rules with an exact `if.app-id` and a direct `move-node-to-workspace` command.
+Select an assigned app to bring its frontmost managed window here or to launch it if it has no window.
+Search results open normally without moving existing windows.
+Use the arrow keys and Return, or click an app. Escape or a click outside closes the picker.
++
+Incompatible with `next`, `prev`, `--auto-back-and-forth` and `--fail-if-noop`.
 
 --stdin::
 Read the list of workspaces from stdin.
@@ -61,6 +73,9 @@ include::util/conditional-examples-header.adoc[]
 
 * Go to the next non empty workspace on the focused monitor: +
 `aerospace list-workspaces --monitor focused --empty no | aerospace workspace --stdin next`
+
+* Bind a workspace shortcut with the picker in `[mode.main.binding]`: +
+`alt-b = 'workspace --picker browser'`
 
 // end::body[]
 
