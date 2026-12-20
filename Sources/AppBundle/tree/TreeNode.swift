@@ -18,7 +18,7 @@ open class TreeNode: Equatable, AeroAny {
     // - move-mouse command
     // - focus-follows-mouse
     var lastAppliedLayoutPhysicalRect: Rect? = nil // with real inner gaps
-    final var unboundStacktrace: String? = nil
+    private var unboundFrom: String?
     var isBound: Bool { parent != nil } // todo drop, once https://github.com/nikitabobko/AeroSpace/issues/1215 is fixed
 
     @MainActor
@@ -66,12 +66,12 @@ open class TreeNode: Equatable, AeroAny {
 
     @MainActor
     @discardableResult
-    func bind(to newParent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) -> BindingData? {
+    func bind(to newParent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int, file: StaticString = #fileID, line: UInt = #line) -> BindingData? {
         if isDebug, let newParent = newParent as? TilingContainer, newParent.lifeStatus != .alive {
             die("Binding is possible only to alive TilingContainers")
         }
 
-        let result = unbindIfBound()
+        let result = unbindIfBound(file: file, line: line)
 
         if newParent === NilTreeNode.instance {
             return result
@@ -93,7 +93,7 @@ open class TreeNode: Equatable, AeroAny {
         }
         newParent._children.insert(self, at: index != INDEX_BIND_LAST ? index : newParent._children.count)
         _parent = newParent
-        unboundStacktrace = nil
+        unboundFrom = nil
         // todo consider disabling automatic mru propogation
         // 1. "floating windows" in FocusCommand break the MRU because of that :(
         // 2. Misbehaved apps that abuse real window as popups https://github.com/nikitabobko/AeroSpace/issues/106 (the
@@ -102,13 +102,15 @@ open class TreeNode: Equatable, AeroAny {
         return result
     }
 
-    private func unbindIfBound() -> BindingData? {
+    private func unbindIfBound(file: StaticString, line: UInt) -> BindingData? {
         guard let _parent else { return nil }
 
         let index = _parent._children.remove(element: self) ?? dieT("Can't find child in its parent")
         check(_parent._mruChildren.remove(self))
         self._parent = nil
-        unboundStacktrace = getStringStacktrace()
+        // Forced workspace assignments rebind many nodes on every layout.
+        // Resolving every stack symbol here blocks the main thread.
+        unboundFrom = isDebug ? getStringStacktrace() : "\(file):\(line)"
 
         return BindingData(parent: _parent, adaptiveWeight: adaptiveWeight, index: index)
     }
@@ -130,8 +132,8 @@ open class TreeNode: Equatable, AeroAny {
     }
 
     @discardableResult
-    func unbindFromParent() -> BindingData {
-        unbindIfBound() ?? dieT("\(self) is already unbound. The stacktrace where it was unbound:\n\(unboundStacktrace.prettyDescription)")
+    func unbindFromParent(file: StaticString = #fileID, line: UInt = #line) -> BindingData {
+        unbindIfBound(file: file, line: line) ?? dieT("\(self) is already unbound. Previously unbound at:\n\(unboundFrom.prettyDescription)")
     }
 
     nonisolated public static func == (lhs: TreeNode, rhs: TreeNode) -> Bool {
