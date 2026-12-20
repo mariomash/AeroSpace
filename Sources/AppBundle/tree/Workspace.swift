@@ -55,7 +55,10 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
     @MainActor static func forceAssignWorkspaces() {
         for wsName in config.workspaceToMonitorForceAssignment.keys {
             let ws = Workspace.get(byName: wsName)
-            check(ws.forceAssignedMonitorInfo?.bindWorkspace(ws) != false)
+            guard let monitor = ws.forceAssignedMonitorInfo else { continue }
+            let container = monitor.toMonitorOrRearrangeMonitors().getWorkspacesContainerOrCreate()
+            // Rebinding on every refresh also promotes an inactive workspace in the MRU stack.
+            if ws.parent !== container { check(container.bindWorkspace(ws)) }
         }
     }
 

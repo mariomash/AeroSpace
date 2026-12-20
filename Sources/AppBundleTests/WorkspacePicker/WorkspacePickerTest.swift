@@ -9,6 +9,17 @@ struct WorkspacePickerTest {
         setUpWorkspacesForTests()
     }
 
+    @Test func onlyStandaloneRepeatsCanReuseTheCurrentLayout() {
+        defer { WorkspacePicker.dismiss() }
+        assertTrue(Workspace.get(byName: "work").focusWorkspace())
+        #expect(!WorkspacePicker.reopenIfFocused(nil))
+        #expect(!WorkspacePicker.reopenIfFocused(parseCommand("workspace work").cmdOrDie))
+        #expect(!WorkspacePicker.reopenIfFocused(parseCommand("workspace --picker other").cmdOrDie))
+        #expect(!WorkspacePicker.reopenIfFocused(parseCommand("workspace --picker work && true").cmdOrDie))
+        #expect(WorkspacePicker.reopenIfFocused(parseCommand("workspace --picker work").cmdOrDie))
+        #expect(globalFocus.workspace.name == "work")
+    }
+
     @Test func assignmentsPreserveOrderAndIgnoreConditionalRules() {
         let parsed = parseConfig("""
             [[on-window-detected]]

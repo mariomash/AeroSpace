@@ -41,6 +41,22 @@ enum WorkspacePicker {
         current = Request(workspace, repeated: repeated)
     }
 
+    // A repeat of a single picker binding only reads the last layout. Avoid
+    // resizing every window again. Selection still rechecks focus in a session.
+    static func reopenIfFocused(_ commands: Shell<any Command>?) -> Bool {
+        guard let commands, case .cmd(let command as WorkspaceCommand) = commands,
+              command.args.picker, case .direct(let name) = command.args.target.val,
+              TrayMenuModel.shared.isEnabled, !serverArgs.isReadOnly else { return false }
+        let focus = globalFocus
+        guard focus.workspace.name == name.raw else { return false }
+        if let window = focus.windowOrNil, window.app.pid != NSWorkspace.shared.frontmostApplication?.processIdentifier {
+            return false // Let the regular session reconcile a native focus change.
+        }
+        request(workspace: name.raw, repeated: true)
+        didLayout()
+        return true
+    }
+
     static func dismiss() {
         let panel = current?.panel
         current = nil
@@ -69,6 +85,7 @@ enum WorkspacePicker {
         request.presentedAfterLayout = true
         request.focusedWindow = focus.windowOrNil?.windowId
         Task.startUnstructured {
+            guard current === request else { return }
             await catalog.load(assignments)
             guard current === request else { return }
             present(request)

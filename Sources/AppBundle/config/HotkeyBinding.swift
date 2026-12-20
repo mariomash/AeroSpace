@@ -36,9 +36,10 @@ extension HotKey {
                         mode: activeMode,
                         binding: binding.descriptionWithKeyNotation,
                     ))
+                    let commands = config.modes[activeMode]?.bindings[binding.descriptionWithKeyCode]?.commands
+                    if WorkspacePicker.reopenIfFocused(commands) { return }
                     try await runLightSession(.hotkeyBinding, .checkServerIsEnabledOrDie()) { () throws in
-                        _ = await config.modes[activeMode]?.bindings[binding.descriptionWithKeyCode]?.commands
-                            .run(.defaultEnv, .emptyStdin)
+                        _ = await commands?.run(.defaultEnv, .emptyStdin)
                     }
                 }
             }

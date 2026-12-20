@@ -23,6 +23,19 @@ struct WorkspaceTest {
         #expect(container.children.filterIsInstance(of: Workspace.self).count { $0.name == "a" } == 1)
     }
 
+    @Test func testUnchangedAssignmentPreservesWorkspaceOrderAndFocus() {
+        config.workspaceToMonitorForceAssignment = ["a": [.main]]
+        Workspace.forceAssignWorkspaces()
+        let visible = Workspace.get(byName: "b")
+        #expect(visible.focusWorkspace())
+        let container = mainMonitorInfo.toMonitorOrRearrangeMonitors().getWorkspacesContainerOrCreate()
+        let original = container.children
+        Workspace.forceAssignWorkspaces()
+        #expect(container.children == original)
+        #expect(container.mostRecentChild === visible)
+        #expect(mainMonitorInfo.visibleWorkspace === visible)
+    }
+
     @Test func testUpdateTrayTextAfterGarbageCollection() {
         _ = Workspace.get(byName: "a")
         Workspace.garbageCollectUnusedWorkspaces()
